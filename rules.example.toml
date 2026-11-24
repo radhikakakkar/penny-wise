@@ -1,0 +1,50 @@
+# Copy to rules.toml and fill in your own names. rules.toml is git-ignored.
+# Rules apply to debits unless direction = "credit". `match` is case-insensitive on the payee.
+# Every credit goes to the Credits section, except card bill payments (skipped).
+
+[[rule]]
+match = "Parent Name One"
+expense = "Mumma"
+where = "Bills"
+
+[[rule]]
+match = "Landlord Name"
+amount = 25500
+expense = "Rent"
+where = "Rent"
+
+[[rule]]
+match = "Fd"
+whole_word = true
+expense = "FD"
+where = "FD"
+
+[[rule]]
+bank_category = "Investment"
+expense = "Mutual fund (Coin)"
+where = "Mutual Fund"
+
+[[rule]]
+bank_category = "Credit Card Bill"
+skip = true
+
+[[rule]]
+match = "PAYMENT RECEIVED"   # SBI card bill payment
+direction = "credit"
+skip = true
+
+[[rule]]
+match = "PAYMENT #"          # Axis card bill payment
+direction = "credit"
+skip = true
+
+[[rule]]
+match = "REWARD"
+direction = "credit"
+where = "Credits"
+
+[[rule]]
+match = "Employer Name"
+direction = "credit"
+expense = "Salary"
+where = "Salary"
