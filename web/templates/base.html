@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Expenses</title>
+<title>Penny Wise</title>
 <style>
   @font-face { font-family:"Fredoka"; src:url("{{ url_for('static', filename='fonts/fredoka.woff2') }}") format("woff2"); font-weight:300 700; }
   @font-face { font-family:"Nunito"; src:url("{{ url_for('static', filename='fonts/nunito.woff2') }}") format("woff2"); font-weight:200 1000; }
@@ -92,7 +92,7 @@
 </head>
 <body>
 <header>
-  <b>💸 Expenses</b>
+  <b>🪙 Penny Wise</b>
   <a href="{{ url_for('home') }}" class="{{ 'on' if request.endpoint == 'home' }}">How it works</a>
   <a href="{{ url_for('settings_page') }}" class="{{ 'on' if request.endpoint == 'settings_page' }}">Setup</a>
   <a href="{{ url_for('month', month=month or '') if month else url_for('home') }}" class="{{ 'on' if request.endpoint == 'month' }}">Month</a>

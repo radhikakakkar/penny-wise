@@ -1,4 +1,4 @@
-# 💸 Expense Automation
+# 🪙 Penny Wise
 
 Turns your bank SMS labels and monthly statements into a coloured, sorted Apple Numbers sheet.
 It all runs on your Mac. Nothing is uploaded anywhere.
@@ -23,8 +23,8 @@ Supported today: IDFC savings account, SBI credit card, Axis credit card, and a 
 You need macOS, Python 3.12+ and Apple Numbers.
 
 ```bash
-git clone <this repo> expense-automation
-cd expense-automation
+git clone https://github.com/radhikakakkar/penny-wise.git
+cd penny-wise
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
@@ -105,7 +105,7 @@ The first source that has an answer wins:
 ## File structure
 
 ```
-expense-automation/
+penny-wise/
 ├── web/                     the web app
 │   ├── app.py               pages + actions (Flask)
 │   ├── templates/           HTML for each page
@@ -142,7 +142,7 @@ expense-automation/
 | Statement PDFs, Splitwise CSV | `statements/<month>/` | No |
 | Draft + finished sheet | `output/<month>/` | No |
 | Categories, rules, learned payees | `profile/` | No |
-| Statement passwords | macOS Keychain, service `expense-automation` | No, never in a file |
+| Statement passwords | macOS Keychain, service `expense-automation` (kept from the old name) | No, never in a file |
 | Phone labels | iCloud Drive → Shortcuts → `expense_log.tsv` | No |
 
 - **Local only.** There's no database, no cloud service and no analytics. The app listens only on `127.0.0.1`,
@@ -173,12 +173,12 @@ To see the app as a brand-new user without touching your own data, run a second 
 phone log and Keychain entry:
 
 ```bash
-git worktree add ../expense-automation-newuser
-cd ../expense-automation-newuser
+git worktree add ../penny-wise-newuser
+cd ../penny-wise-newuser
 touch demo_expense_log.tsv
 PORT=5051 EXPENSES_SHORTCUT_LOG="$PWD/demo_expense_log.tsv" \
   EXPENSES_KEYCHAIN_SERVICE=expense-automation-test \
-  ../expense-automation/.venv/bin/python web/app.py
+  ../penny-wise/.venv/bin/python web/app.py
 ```
 
 That copy has its own empty `profile/`, `statements/` and `output/`, so your `memory.json` and settings are untouched.
