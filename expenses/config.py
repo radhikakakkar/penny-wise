@@ -1,11 +1,16 @@
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RULES = ROOT / "rules.toml"
-MEMORY = ROOT / "memory.json"
+PROFILE = ROOT / "profile"                  # yours, git-ignored
+EXAMPLE_PROFILE = ROOT / "profile.example"
+RULES = PROFILE / "rules.toml"
+MEMORY = PROFILE / "memory.json"
+SETTINGS = PROFILE / "settings.toml"
 EXPENSES = ROOT / "expenses.numbers"
-# iCloud Drive > Shortcuts, as synced to this Mac. Read-only for us.
-SHORTCUT_LOG = Path.home() / "Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/expense_log.tsv"
+# iCloud Drive > Shortcuts, as synced to this Mac. Read-only for us. EXPENSES_SHORTCUT_LOG overrides it (for testing).
+SHORTCUT_LOG = Path(os.environ.get("EXPENSES_SHORTCUT_LOG") or
+                    Path.home() / "Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/expense_log.tsv")
 
 
 def statements_dir(month: str) -> Path:

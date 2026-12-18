@@ -5,12 +5,15 @@ from datetime import datetime
 from pathlib import Path
 
 AMT = r"(?P<amt>[\d,]+(?:\.\d+)?)"
-SMS_PATTERNS = {
-    "IDFC": (rf"debited by Rs\.? ?{AMT} on (?P<date>\d{{2}}/\d{{2}}/\d{{2}}); (?P<payee>.+?) credited", "%d/%m/%y"),
-    "Cc-SBI": (rf"Rs\.? ?{AMT} spent on your SBI Credit Card .*? at (?P<payee>.+?) on (?P<date>\d{{2}}-\d{{2}}-\d{{2}})", "%d-%m-%y"),
-    "Cc-Axis": (rf"Spent INR {AMT} Axis Bank Card no\. \S+ (?P<date>\d{{2}}-\d{{2}}-\d{{2}}) [\d:]+ IST (?P<payee>.+?) Avl Limit", "%d-%m-%y"),
-}
-SMS_PATTERNS = {k: (re.compile(p, re.I), fmt) for k, (p, fmt) in SMS_PATTERNS.items()}
+DATE_DMY = r"(?P<date>\d{2}/\d{2}/\d{2})"
+DATE_DASH = r"(?P<date>\d{2}-\d{2}-\d{2})"
+SMS_PATTERNS = [  # (source, direction, pattern, date format); credit SMS carry no payee
+    ("IDFC", "debit", rf"debited by Rs\.? ?{AMT} on {DATE_DMY}; (?P<payee>.+?) credited", "%d/%m/%y"),
+    ("IDFC", "credit", rf"credited with INR {AMT} on {DATE_DMY}", "%d/%m/%y"),
+    ("Cc-SBI", "debit", rf"Rs\.? ?{AMT} spent on your SBI Credit Card .*? at (?P<payee>.+?) on {DATE_DASH}", "%d-%m-%y"),
+    ("Cc-Axis", "debit", rf"Spent INR {AMT} Axis Bank Card no\. \S+ {DATE_DASH} [\d:]+ IST (?P<payee>.+?) Avl Limit", "%d-%m-%y"),
+]
+SMS_PATTERNS = [(src, d, re.compile(p, re.I), fmt) for src, d, p, fmt in SMS_PATTERNS]
 
 
 @dataclass
@@ -22,6 +25,7 @@ class LogEntry:
     amount: float
     expense: str = ""
     where: str = ""
+    direction: str = "debit"
 
     @property
     def skipped(self) -> bool:
@@ -29,11 +33,12 @@ class LogEntry:
 
 
 def parse_sms(sms: str):
+    """(source, date, payee, amount, direction) or None."""
     sms = " ".join(sms.split())
-    for source, (pattern, fmt) in SMS_PATTERNS.items():
+    for source, direction, pattern, fmt in SMS_PATTERNS:
         if m := pattern.search(sms):
-            amount = float(m["amt"].replace(",", ""))
-            return source, datetime.strptime(m["date"], fmt), " ".join(m["payee"].split()), amount
+            payee = " ".join((m.groupdict().get("payee") or "").split())
+            return source, datetime.strptime(m["date"], fmt), payee, float(m["amt"].replace(",", "")), direction
     return None
 
 
@@ -49,8 +54,9 @@ def read_log(path: Path, month: str) -> list[LogEntry]:
             continue
         label = parts[1].strip()
         expense, _, where = label.partition(" | ") if label.lower() != "skip" else ("", "", "")
-        entry = LogEntry(datetime.strptime(parts[0].strip(), "%Y-%m-%d %H:%M"), *parsed,
-                         expense.strip(), where.strip())
+        source, date, payee, amount, direction = parsed
+        entry = LogEntry(datetime.strptime(parts[0].strip(), "%Y-%m-%d %H:%M"), source, date, payee, amount,
+                         expense.strip(), where.strip(), direction)
         if f"{entry.date:%Y-%m}" == month:
             entries.append(entry)
     if unreadable:

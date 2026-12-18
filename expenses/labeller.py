@@ -21,7 +21,10 @@ def payee_key(text: str) -> str:
 
 
 def load_rules(path: Path) -> list[dict]:
-    return tomllib.loads(path.read_text())["rule"] if path.exists() else []
+    """Your rules, or the example rules until you have your own."""
+    from .config import EXAMPLE_PROFILE
+    path = path if path.exists() else EXAMPLE_PROFILE / "rules.toml"
+    return tomllib.loads(path.read_text()).get("rule", []) if path.exists() else []
 
 
 def load_memory(path: Path) -> dict:
@@ -48,8 +51,10 @@ def _rule_hits(rule: dict, t: Txn) -> bool:
 
 
 class Labeller:
-    def __init__(self, rules: list[dict], memory: dict, history: list[tuple[str, str]]):
+    def __init__(self, rules: list[dict], memory: dict, history: list[tuple[str, str]],
+                 auto_range=(45, 90), misc_max=300):
         self.rules, self.memory = rules, memory
+        self.auto_range, self.misc_max = auto_range, misc_max
         known = {}
         for expense, where in history:
             key = expense.strip().lower()
@@ -75,13 +80,12 @@ class Labeller:
                 return expense, where, "history"
         return self._guess(t)
 
-    @staticmethod
-    def _guess(t: Txn) -> tuple[str, str, str]:
+    def _guess(self, t: Txn) -> tuple[str, str, str]:
         if where := BANK_CATEGORY_WHERE.get(t.bank_category.lower()):
             return clean_payee(t.description), where, "guess"
         to_person = t.payment_type.lower().startswith("upi") or t.description.upper().startswith("UPI-")
-        if to_person and 45 <= t.amount <= 90:
+        if to_person and self.auto_range[0] <= t.amount <= self.auto_range[1]:
             return "auto", "Here & There", "guess"
-        if to_person and t.amount <= 300:
+        if to_person and t.amount <= self.misc_max:
             return "misc", "Here & There", "guess"
         return clean_payee(t.description), "", "unsure"

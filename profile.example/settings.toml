@@ -1,0 +1,35 @@
+# Example profile. Run `python setup.py` to create your own in profile/ (git-ignored).
+
+[sheet]
+# Order of groups in the month sheet. "*" = any category not listed.
+group_order = ["Shopping", "Here & There", "Bills", "Rent", "Flights", "*", "Mutual Fund", "FD", "Salary", "Credits"]
+
+[colours]
+"Here & There" = "ab6ce3"
+"Shopping" = "fff056"
+"Bills" = "16e7cf"
+"Rent" = "ee220c"
+"Flights" = "f27200"
+"Mutual Fund" = "56c1ff"
+"FD" = "1db100"
+"Salary" = "929292"
+"Credits" = "b8e6b8"
+
+[guess]
+# Small UPI payments to a person: auto_min..auto_max -> "auto", up to misc_max -> "misc".
+auto_min = 45
+auto_max = 90
+misc_max = 300
+
+[shortcut]
+# Categories offered under "Other…" on the phone (can be fewer than the sheet's categories).
+categories = ["Here & There", "Shopping", "Bills", "Rent", "Flights", "Mutual Fund", "FD"]
+
+[shortcut.purposes]
+"Here & There" = ["auto", "misc", "groceries", "eating out", "Swiggy", "Zomato", "Blinkit"]
+"Shopping" = ["shopping"]
+"Bills" = ["petrol"]
+
+[shortcut.credit_purposes]
+"Salary" = ["Salary"]
+"Credits" = ["Paid back", "Refund", "Reward"]

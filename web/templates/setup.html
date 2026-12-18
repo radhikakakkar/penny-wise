@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="head">
+  <div>
+    <h1>Setup</h1>
+    <p class="sub">Done once. Change any time.</p>
+  </div>
+</div>
+
+{% if message %}<div class="note info"><pre>{{ message }}</pre></div>{% endif %}
+
+<div class="grid g2">
+  <form method="post" class="panel fill" id="cats">
+    <input type="hidden" name="action" value="save">
+    <div class="panel-head"><span class="num">1</span><h2>Categories</h2><button>Save</button></div>
+    <div class="scroll">
+    <table>
+      <tr><th>Name</th><th>Colour</th><th>Phone</th><th>Quick-picks (comma separated)</th><th></th></tr>
+      {% for name, colour in s.colours.items() %}
+      <tr>
+        <td><input name="cat_name" value="{{ name }}" {{ 'readonly' if name in credit }}></td>
+        <td><input type="color" name="cat_colour" value="#{{ colour }}"></td>
+        <td>{% if name not in credit %}<input type="checkbox" name="cat_phone" value="{{ loop.index0 }}" {{ 'checked' if name in s.shortcut_categories }}>{% endif %}</td>
+        <td>{% if name not in credit %}<input name="cat_picks" value="{{ s.purposes.get(name, []) | join(', ') }}">{% else %}<input type="hidden" name="cat_picks" value=""><span class="muted">credit</span>{% endif %}</td>
+        <td>{% if name not in credit %}<button class="ghost" name="delete" value="{{ loop.index0 }}" onclick="return confirm('Delete {{ name }}?')">delete</button>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      <tr>
+        <td><input name="cat_name" placeholder="New category"></td>
+        <td><input type="color" name="cat_colour" value="#d5d5d5"></td>
+        <td><input type="checkbox" name="cat_phone" value="{{ s.colours | length }}"></td>
+        <td><input name="cat_picks"></td>
+        <td></td>
+      </tr>
+    </table>
+    </div>
+  </form>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><span class="num">2</span><h2>iPhone Shortcuts</h2>
+        <form method="post"><input type="hidden" name="action" value="shortcut"><button>Build</button></form></div>
+      <p class="muted">Uses categories ticked "Phone". AirDrop → tap → Replace.</p>
+      {% if shortcuts %}<ul class="files">{% for f in shortcuts %}<li><span>{{ f }}</span><a class="btn ghost" href="{{ url_for('shortcut', name=f) }}">Download</a></li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="num">3</span><h2>Statement passwords</h2></div>
+      <p class="muted">Kept in your Mac's Keychain, never in files.</p>
+      <form method="post" class="actions">
+        <input type="hidden" name="action" value="password">
+        <select name="bank"><option value="idfc">IDFC</option><option value="sbi">SBI</option><option value="axis">Axis</option></select>
+        <input type="password" name="password" placeholder="Password" autocomplete="off" style="flex:1">
+        <button>Save</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

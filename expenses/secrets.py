@@ -1,8 +1,9 @@
 """Statement passwords live in macOS Keychain (service 'expense-automation')."""
+import os
 import getpass
 import subprocess
 
-SERVICE = "expense-automation"
+SERVICE = os.environ.get("EXPENSES_KEYCHAIN_SERVICE", "expense-automation")  # override for testing
 
 
 def keychain_password(kind: str):

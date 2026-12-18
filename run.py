@@ -10,7 +10,9 @@ from expenses.numbers_io import read_labels, write_month_file
 from expenses.parsers import PARSERS, Txn
 from expenses.review import Row, keep_your_fixes, parse_date, read_review, row_id, write_review, you_saved_it
 from expenses.secrets import open_with_password
+from expenses.settings import load_settings
 from expenses.shortcut_log import read_log
+from expenses.splitwise import read_splitwise
 
 
 def sheet_name(month: str) -> str:
@@ -52,9 +54,13 @@ def build(month: str):
 
     pairs, leftovers = match(txns, entries)
     items = [(t, pairs.get(i), "") for i, t in enumerate(txns)]
-    items += [(Txn(e.source, e.date, e.payee, e.amount, "debit"), e, "not in statement yet") for e in leftovers]
+    items += [(Txn(e.source, e.date, e.payee, e.amount, e.direction), e, "not in statement yet") for e in leftovers]
 
-    labeller = Labeller(load_rules(config.RULES), load_memory(config.MEMORY), history)
+    s = load_settings()
+    if s.shortcut_outdated():
+        print("  ! Shortcut categories/purposes changed: run tools/make_shortcut.py and reinstall on your iPhone")
+    labeller = Labeller(load_rules(config.RULES), load_memory(config.MEMORY), history,
+                        (s.auto_min, s.auto_max), s.misc_max)
     seen, rows = Counter(), []
     for t, entry, note in items:
         expense, where, label_from = labeller.label(t, entry)
@@ -62,6 +68,9 @@ def build(month: str):
         seen[key] += 1
         rows.append(Row(row_id(*key, seen[key]), f"{t.date:%Y-%m-%d}", t.source, clean_payee(t.description),
                         t.amount, t.direction, expense, where, label_from, f"{expense} | {where}", note))
+    splitwise = read_splitwise(config.statements_dir(month), month)
+    print(f"  Splitwise: {len(splitwise)} rows")
+    rows += splitwise
 
     path = config.review_path(month)
     rows = keep_your_fixes(rows, read_review(path), you_saved_it(path))
@@ -87,7 +96,8 @@ def write(month: str):
 
     name = sheet_name(month)
     path = config.review_path(month).with_name(f"{name}.numbers")
-    write_month_file(path, name, [as_sheet_row(r) for r in keep])
+    s = load_settings()
+    write_month_file(path, name, [as_sheet_row(r) for r in keep], s.colours, s.group_order)
 
     memory = load_memory(config.MEMORY)
     for r in keep:

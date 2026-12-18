@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="head">
+  <div>
+    <h1>Your expense sheet, mostly automatic</h1>
+    <p class="sub">Everything stays on this Mac.</p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{{ url_for('month', month=month) }}">Go to this month</a>
+    <a class="btn" href="{{ url_for('settings_page') }}">Get started →</a>
+  </div>
+</div>
+
+<div class="grid g3 eq">
+  <div class="panel">
+    <div class="panel-head"><span class="num">📱</span><h2>Phone</h2></div>
+    <p class="muted">Each bank SMS asks <i>what was this for?</i> One tap labels it.</p>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><span class="num">📄</span><h2>Statements</h2></div>
+    <p class="muted">Once a month, add your bank and card PDFs. They catch everything.</p>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><span class="num">✨</span><h2>This page</h2></div>
+    <p class="muted">Matches the two, asks only what it can't guess, and makes your Numbers sheet.</p>
+  </div>
+</div>
+
+<div class="grid eq" style="grid-template-columns:1fr 1fr">
+  <div class="panel">
+    <div class="panel-head"><span class="num">1×</span><h2>Once</h2><a class="btn ghost" href="{{ url_for('settings_page') }}">Setup</a></div>
+    <ol>
+      <li>Pick your categories and colours.</li>
+      <li>Build the iPhone Shortcuts and install them.</li>
+      <li>Save statement passwords to Keychain.</li>
+    </ol>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><span class="num">↻</span><h2>Every month · ~10 min</h2><a class="btn ghost" href="{{ url_for('month', month=month) }}">Month</a></div>
+    <ol>
+      <li>Upload statements → Build.</li>
+      <li>Review the few unsure rows.</li>
+      <li>Create the sheet, then in Numbers: Categorize by Where, Sum on Debited.</li>
+    </ol>
+  </div>
+</div>
+{% endblock %}

@@ -11,8 +11,7 @@ __pycache__/
 statements/
 statements_for_layout/
 output/
-memory.json
-rules.toml
+profile/
 *.numbers
 *.pdf
 *.csv

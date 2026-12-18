@@ -13,7 +13,10 @@ HEADER = ["Expenses", "Debited", "Source", "Where", "Date"]
 
 
 def _run(script: str) -> str:
-    r = subprocess.run(["osascript", "-"], input=script, capture_output=True, text=True)
+    try:
+        r = subprocess.run(["osascript", "-"], input=script, capture_output=True, text=True, timeout=90)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Numbers didn't respond (is a dialog open?)")
     if r.returncode:
         raise RuntimeError(r.stderr.strip())
     return r.stdout
@@ -25,6 +28,8 @@ def _q(value) -> str:
 
 def read_labels(doc: Path, sheets: list[str]) -> list[tuple[str, str]]:
     """(Expenses, Where) pairs from the given sheets only. Missing sheets are ignored."""
+    if not doc.exists():
+        return []
     script = f'''
     set out to {{}}
     tell application "Numbers"
@@ -48,35 +53,23 @@ def read_labels(doc: Path, sheets: list[str]) -> list[tuple[str, str]]:
     return [(p[0], p[1]) for p in pairs if len(p) == 2 and p[0] and p[0] != "missing value"]
 
 
-# Matches the October 2026 sheet: row colour by category, columns A and D bold, Helvetica Neue 24.
-COLOURS = {
-    "Here & There": "ab6ce3", "Mutual Fund": "56c1ff", "Shopping": "fff056", "Bills": "16e7cf",
-    "Salary": "929292", "Rent": "ee220c", "Flights": "f27200",
-    "FD": "1db100", "For Ri": "ff42a1", "Credits": "b8e6b8",
-}
+# Look matches the user's sheets: columns A and D bold, Helvetica Neue 24. Colours and order come from settings.
 COLUMN_WIDTHS = [151, 394, 404, 198, 198]
 FONT, SIZE, LINE_HEIGHT = "Helvetica Neue", 24.0, 34
 
 
-GROUP_COLOUR = "d6d6d6"
-GROUP_ORDER = ["Shopping", "Here & There", "Bills", "Rent", "Flights", "For Ri", "*",
-               "Mutual Fund", "FD", "Salary", "Credits"]  # "*" = any other category
+def _sorted(rows: list[list], order: list[str]) -> list[list]:
+    order = order if "*" in order else [*order, "*"]
+    rank = lambda w: order.index(w if w in order else "*")
+    return sorted(rows, key=lambda r: (rank(r[3]), r[3], r[4]))
 
 
-def _group(rows: list[list]) -> list[tuple[str, list[list]]]:
-    groups = {}
-    for row in rows:
-        groups.setdefault(row[3], []).append(row)
-    rank = lambda w: GROUP_ORDER.index(w if w in GROUP_ORDER else "*")
-    return [(w, sorted(groups[w], key=lambda r: r[4])) for w in sorted(groups, key=rank)]
-
-
-def write_month_file(path: Path, name: str, rows: list[list]):
-    """New .numbers file with sheet `name`: rows grouped by Where under a grey header with a live total."""
+def write_month_file(path: Path, name: str, rows: list[list], colours: dict[str, str], order: list[str]):
+    """New .numbers file with sheet `name`: a plain table sorted by Where then date, coloured by Where.
+    Grouping and totals come from Numbers' Categories (see README); scripts can't create those."""
     path = assert_local(path)
     _close_if_open(path)
-    groups = _group(rows)
-    doc = Document(num_header_rows=1, num_header_cols=1, num_rows=1 + len(rows) + len(groups), num_cols=len(HEADER))
+    doc = Document(num_header_rows=1, num_header_cols=1, num_rows=1 + len(rows), num_cols=len(HEADER))
     sheet = doc.sheets[0]
     sheet.name = sheet.tables[0].name = name
     table = sheet.tables[0]
@@ -98,42 +91,17 @@ def write_month_file(path: Path, name: str, rows: list[list]):
         table.row_height(r, LINE_HEIGHT * max(lines, 1))
 
     put(0, HEADER, None, range(len(HEADER)))
-    totals, r = [], 1
-    for where, members in groups:
-        total = sum(row[1] or 0 for row in members)  # fixed number; replaced by a live formula below
-        put(r, [where, total, None, None, None], GROUP_COLOUR, (0, 1))
-        totals.append((r + 1, r + 2, r + 1 + len(members)))  # 1-based rows for the formula
-        for row in members:
-            r += 1
-            put(r, row, COLOURS.get(where), (0, 3))
-            table.set_cell_formatting(r, 4, "datetime", date_time_format="d/M/yyyy")
-        r += 1
+    for r, row in enumerate(_sorted(rows, order), start=1):
+        put(r, row, colours.get(row[3]), (0, 3))
+        table.set_cell_formatting(r, 4, "datetime", date_time_format="d/M/yyyy")
     for c, width in enumerate(COLUMN_WIDTHS):
         table.col_width(c, width)
     path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(path))
-    _add_totals(path, totals)
-    live = sum(bool(Document(str(path)).sheets[0].tables[0].cell(h - 1, 1).formula) for h, _, _ in totals)
-    if live < len(totals):
-        print("  ! totals are fixed numbers, not live formulas (close the file in Numbers and run write again)")
 
 
 def _close_if_open(path: Path):
     _run(f'''
     tell application "Numbers"
         close (every document whose name is {_q(path.stem)} or name is {_q(path.name)}) saving no
-    end tell''')
-
-
-def _add_totals(path: Path, totals: list[tuple[int, int, int]]):
-    """Live =SUM formulas in each group header (numbers-parser can't write formulas, Numbers can)."""
-    sets = "\n".join(f'set value of cell 2 of row {h} to "=SUM(B{a}:B{b})"' for h, a, b in totals)
-    _run(f'''
-    tell application "Numbers"
-        set d to open POSIX file {_q(path)}
-        tell table 1 of sheet 1 of d
-            {sets}
-        end tell
-        save d
-        close d
     end tell''')

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="head">
+  <div>
+    <h1>Review · {{ title }}</h1>
+    <p class="sub">{{ rows|length }} rows · Where: pick one, type a new one, or SKIP.</p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="?all={{ '0' if show_all else '1' }}">{{ 'Only unsure' if show_all else 'All rows' }}</a>
+    <button form="review">Save</button>
+  </div>
+</div>
+
+<form method="post" id="review" class="panel fill">
+  {% if not rows %}<p class="muted">Nothing to review. Go back and create the sheet.</p>{% endif %}
+  <datalist id="cats">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+  <div class="scroll">
+  <table>
+    <tr><th>Date</th><th>Card</th><th>Payee</th><th style="text-align:right">Amount</th><th>Expense</th><th>Where</th><th>From</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.date }}</td>
+      <td>{{ r.card }}</td>
+      <td>{{ r.payee }}{% if r.type == 'credit' %} <span class="pill">credit</span>{% endif %}</td>
+      <td class="r">{{ '{:,.0f}'.format(r.amount) }}</td>
+      <td><input name="expense_{{ r.id }}" value="{{ r.expense }}"></td>
+      <td><input name="where_{{ r.id }}" value="{{ r.where }}" list="cats"></td>
+      <td><span class="pill">{{ r.label_from }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</form>
+{% endblock %}

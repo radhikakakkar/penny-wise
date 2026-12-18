@@ -1,4 +1,4 @@
-# Copy to rules.toml and fill in your own names. rules.toml is git-ignored.
+# Example rules. `python setup.py` writes your own to profile/rules.toml (git-ignored).
 # Rules apply to debits unless direction = "credit". `match` is case-insensitive on the payee.
 # Every credit goes to the Credits section, except card bill payments (skipped).
 
